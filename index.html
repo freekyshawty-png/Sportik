@@ -114,6 +114,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
       <div class="row"><button class="btn sm" id="g-save">Сохранить цели</button></div>
       <h2>Шаблоны</h2>
       <div id="tpl-list"></div>
+      <div class="row"><button class="btn ghost sm" id="tpl-reset">Вернуть удалённые стандартные шаблоны</button></div>
     </details>
   </section>
 
@@ -400,7 +401,8 @@ function customItem(){
 $("#c-add").onclick = () => { const t=customItem(); if (t) addFood(t); };
 $("#c-save").onclick = () => { const t=customItem(); if (t){ S.tpl.push(t); addFood(t); } };
 $("#g-save").onclick = () => { for (const k of ["kcal","p","f","c"]){ const v=num($("#g-"+k).value); if (v) S.targets[k]=Math.round(v); } save(); render(); toast("Цели сохранены"); };
-$("#tpl-list").addEventListener("click", e => { const b=e.target.closest("[data-tdel]"); if (!b) return; S.tpl.splice(+b.dataset.tdel,1); save(); render(); });
+$("#tpl-list").addEventListener("click", e => { const b=e.target.closest("[data-tdel]"); if (!b) return; const t=S.tpl[+b.dataset.tdel]; if (b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Точно?"; setTimeout(()=>{ b.dataset.sure=""; b.textContent="✕"; },2500); return; } S.tpl.splice(+b.dataset.tdel,1); save(); render(); toast("Шаблон удалён: "+t.n); });
+$("#tpl-reset").onclick = () => { const have=new Set(S.tpl.map(t=>t.id)); const miss=TPL.filter(t=>!have.has(t.id)); for (const t of miss) S.tpl.splice(TPL.indexOf(t),0,{...t}); save(); render(); toast(miss.length?"Вернул: "+miss.length:"Все стандартные шаблоны на месте"); };
 
 // ---- Тело
 function renderBody(){
