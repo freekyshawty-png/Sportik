@@ -1,5 +1,5 @@
 // Отправляет напоминание на все подписанные устройства.
-// Секреты: VAPID_PUBLIC, VAPID_PRIVATE, SUBSCRIPTIONS (JSON: один объект или массив).
+// Секреты: VAPID_PRIVATE, SUBSCRIPTIONS (JSON: один объект или массив).
 import webpush from "web-push";
 
 const now = new Date();
@@ -16,7 +16,7 @@ const msgs = [M[kind]];
 if (kind === "snack" && dow === 1) msgs.push({title: "Взвешивание", body: "На этой неделе взвесься в зале перед тренировкой и запиши в «Тело».", url: "./"});
 if (kind === "breakfast" && dom === 1) msgs.push({title: "Фото прогресса", body: "Начало месяца: сделай фото при том же свете и отметь в «Тело».", url: "./"});
 
-webpush.setVapidDetails("https://github.com/" + (process.env.GITHUB_REPOSITORY || ""), process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+webpush.setVapidDetails("https://github.com/" + (process.env.GITHUB_REPOSITORY || ""), process.env.VAPID_PUBLIC || "BN_svYjPGF8wsFqMJO5G93fbBnBg3VYlRpcBN9V25688qegxlPjOGzSqmo6fL1l-W8s_kPaGdKEaeV4a-vPcvMM", process.env.VAPID_PRIVATE);
 let subs = [];
 try { const s = JSON.parse(process.env.SUBSCRIPTIONS || "[]"); subs = Array.isArray(s) ? s : [s]; } catch (e) { console.log("SUBSCRIPTIONS не JSON"); }
 if (!subs.length) { console.log("Нет подписок, пропускаю"); process.exit(0); }
