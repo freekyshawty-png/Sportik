@@ -162,6 +162,12 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
     <select id="p-ex" style="margin:8px 0"></select>
     <p class="muted" id="p-cap"></p>
     <svg class="ch" id="p-ch"></svg>
+    <details id="m-box"><summary>+ Внести прошлый результат или рекорд</summary>
+      <p class="muted">Выбери упражнение выше. Запись попадёт в историю и рекорды за указанную дату.</p>
+      <div class="row"><input id="m-kg" inputmode="decimal" placeholder="кг"><input id="m-reps" inputmode="numeric" placeholder="повт."><input id="m-date" type="date"></div>
+      <div class="row"><button class="btn acc" id="m-add">Сохранить</button></div>
+      <div id="m-list"></div>
+    </details>
     <h2>Рекорды</h2>
     <table id="p-pr"></table>
     <h2>Вес тела</h2>
@@ -189,7 +195,7 @@ const PROGRAM = {
   A: [
     {slot:"A1", alts:[{id:"bench",n:"Жим штанги лёжа",kg:75,step:2.5}], sets:3, lo:4, hi:12, rir:"1–2", rest:150, note:"Тяж. неделя 4–6 повт. / лёгкая 8–12 (60–65 кг)"},
     {slot:"A2", alts:[{id:"incl_db",n:"Жим гантелей на наклонной",kg:26,step:2}], sets:3, lo:8, hi:12, rir:"1", rest:120},
-    {slot:"A3", alts:[{id:"high_row",n:"Рычажная тяга сверху",kg:80,step:5}], sets:3, lo:8, hi:12, rir:"0–1", rest:120},
+    {slot:"A3", alts:[{id:"high_row",n:"Рычажная тяга сверху (два рычага)",kg:80,step:5}], sets:3, lo:8, hi:12, rir:"0–1", rest:120},
     {slot:"A4", alts:[{id:"lat_raise",n:"Махи в стороны сидя",kg:12.5,step:1}], sets:3, lo:12, hi:20, rir:"0–1", rest:90},
     {slot:"A5", alts:[{id:"upright",n:"Тяга штанги широким хватом к груди",kg:32.5,step:2.5}], sets:2, lo:12, hi:15, rir:"1", rest:90},
     {slot:"A6", alts:[{id:"leg_ext",n:"Разгибания ног",kg:75,step:5}], sets:3, lo:10, hi:15, rir:"0–1", rest:90},
@@ -201,8 +207,8 @@ const PROGRAM = {
   B: [
     {slot:"B1", alts:[{id:"lever_press",n:"Рычажный жим лёжа",kg:90,step:5},{id:"dip_machine",n:"Тренажёр‑брусья",kg:85,step:5}], sets:3, lo:6, hi:10, rir:"1–2", rest:150},
     {slot:"B2", alts:[{id:"fly",n:"Сведение рук в тренажёре",kg:82,step:5}], sets:2, lo:10, hi:15, rir:"0–1", rest:90},
-    {slot:"B3", alts:[{id:"low_row",n:"Рычажная тяга снизу",kg:75,step:5}], sets:3, lo:8, hi:12, rir:"0–1", rest:120},
-    {slot:"B4", alts:[{id:"row2",n:"Вторая рычажная тяга",kg:40,step:5},{id:"pulldown",n:"Тяга верхнего блока",kg:50,step:5}], sets:2, lo:8, hi:12, rir:"0–1", rest:120},
+    {slot:"B3", alts:[{id:"low_row",n:"Рычажная тяга снизу (два рычага)",kg:75,step:5}], sets:3, lo:8, hi:12, rir:"0–1", rest:120},
+    {slot:"B4", alts:[{id:"row2",n:"Вторая рычажная тяга (другой тренажёр)",kg:40,step:5}], sets:2, lo:8, hi:12, rir:"0–1", rest:120},
     {slot:"B5", alts:[{id:"rear_delt",n:"Задняя дельта лёжа боком, одной рукой",kg:40,step:2.5}], sets:3, lo:12, hi:20, rir:"0–1", rest:90},
     {slot:"B6", alts:[{id:"lat_raise",n:"Махи в стороны сидя",kg:12.5,step:1}], sets:3, lo:12, hi:20, rir:"0–1", rest:90},
     {slot:"B7", alts:[{id:"leg_ext",n:"Разгибания ног",kg:75,step:5}], sets:2, lo:10, hi:15, rir:"0–1", rest:90},
@@ -275,7 +281,7 @@ $("#nav").addEventListener("click", e => { const b = e.target.closest("button");
 function curDay(){
   const t = today(), w = S.workouts[t];
   if (w && w.day) return w.day;
-  const past = Object.keys(S.workouts).filter(d => d < t && S.workouts[d].sets.length).sort();
+  const past = Object.keys(S.workouts).filter(d => d < t && S.workouts[d].sets.length && (S.workouts[d].day==="A"||S.workouts[d].day==="B")).sort();
   if (!past.length) return "A";
   return S.workouts[past[past.length-1]].day === "A" ? "B" : "A";
 }
@@ -481,10 +487,13 @@ function renderProg(){
   const used = new Set(); for (const d in S.workouts) for (const s of S.workouts[d].sets) used.add(s.ex);
   const ids = Object.keys(EX).filter(id=>used.has(id));
   const sel = $("#p-ex"); const prev = sel.value;
-  sel.innerHTML = (ids.length?ids:Object.keys(EX)).map(id=>`<option value="${id}">${esc(EX[id].n)}</option>`).join("");
+  sel.innerHTML = [...ids, ...Object.keys(EX).filter(id=>!used.has(id))].map(id=>`<option value="${id}">${esc(EX[id].n)}</option>`).join("");
   if (prev && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
   const ex = sel.value;
   const pts = Object.keys(S.workouts).sort().map(d=>{ const s=S.workouts[d].sets.filter(x=>x.ex===ex); return s.length?[ts(d), Math.max(...s.map(x=>e1rm(x.kg,x.reps)))]:null; }).filter(Boolean);
+  if (!$("#m-date").value) $("#m-date").value = today();
+  const hist=[]; for (const d of Object.keys(S.workouts).sort().reverse()) S.workouts[d].sets.forEach((x,i)=>{ if (x.ex===ex) hist.push({d,i,x}); });
+  $("#m-list").innerHTML = hist.length ? "<h2>История упражнения</h2>"+hist.slice(0,40).map(h=>`<div class="li"><span class="n">${esc(ruDate(h.d))}</span><span>${fmt(h.x.kg)}×${h.x.reps}</span><button class="x" data-md="${h.d}|${h.i}" aria-label="Удалить">✕</button></div>`).join("") : "";
   $("#p-cap").textContent = "Расчётный максимум на 1 повтор, кг. Растёт, значит растёт сила, а с ней и мышцы.";
   requestAnimationFrame(()=>line($("#p-ch"), pts.map(p=>[p[0],Math.round(p[1]*10)/10]), "var(--acc)", "1ПМ, кг"));
   const pr = {}; for (const d in S.workouts) for (const s of S.workouts[d].sets){ const v=e1rm(s.kg,s.reps); if (!pr[s.ex] || v>pr[s.ex].v) pr[s.ex]={v,kg:s.kg,reps:s.reps,d}; }
@@ -505,6 +514,14 @@ function renderProg(){
   $("#p-adv").textContent = adv;
 }
 $("#p-ex").onchange = () => renderProg();
+$("#m-add").onclick = () => {
+  const ex=$("#p-ex").value, kg=num($("#m-kg").value), reps=num($("#m-reps").value), d=$("#m-date").value;
+  if (!ex || kg==null || reps==null || !d){ toast("Заполни кг, повторы и дату"); return; }
+  S.workouts[d] ||= {day:null, sets:[]};
+  S.workouts[d].sets.push({ex, kg, reps:Math.round(reps), rir:null, t:Date.now(), manual:true});
+  $("#m-kg").value=""; $("#m-reps").value=""; save(); renderProg(); toast("Сохранено");
+};
+$("#m-list").addEventListener("click", e => { const b=e.target.closest("[data-md]"); if (!b) return; const [d,i]=b.dataset.md.split("|"); S.workouts[d].sets.splice(+i,1); if (!S.workouts[d].sets.length) delete S.workouts[d]; save(); renderProg(); toast("Удалено"); });
 
 function render(){ if (view==="train") renderTrain(); else if (view==="food") renderFood(); else if (view==="body") renderBody(); else renderProg(); }
 render();
