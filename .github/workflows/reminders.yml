@@ -22,9 +22,7 @@ jobs:
       - run: node scripts/push.mjs
         env:
           KIND: ${{ github.event.inputs.kind }}
-          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
-          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
-          SUBSCRIPTIONS: ${{ secrets.SUBSCRIPTIONS }}
+          PUSH: ${{ secrets.PUSH }}
       # GitHub отключает расписание в репозитории без активности 60 дней — раз в месяц отмечаемся
       - name: keepalive
         if: github.event_name == 'schedule'

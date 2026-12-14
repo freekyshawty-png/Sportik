@@ -6,4 +6,4 @@
 
 Данные хранятся только на устройстве (localStorage). Резервная копия — в разделе «Тело».
 
-Напоминания: GitHub Actions (`.github/workflows/reminders.yml`) по расписанию шлёт Web Push. Нужные секреты: `VAPID_PRIVATE`, `SUBSCRIPTIONS`.
+Напоминания: GitHub Actions (`.github/workflows/reminders.yml`) по расписанию шлёт Web Push. Нужен один секрет `PUSH`: код, который показывает приложение в «Тело → Напоминания» (ключи создаются на телефоне).

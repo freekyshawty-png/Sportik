@@ -138,7 +138,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
       <p class="meta" id="n-status">Завтрак 12:30, перекус 16:00, ужин 20:00 (МСК), по понедельникам ещё и про взвешивание, 1‑го числа про фото.</p>
       <button class="btn acc" id="n-on">Включить напоминания</button>
       <div id="n-out" class="hide">
-        <p class="meta">Скопируй код и вставь его на GitHub: Settings → Secrets and variables → Actions → секрет SUBSCRIPTIONS. После этого напоминания начнут приходить.</p>
+        <p class="meta">Скопируй код и вставь его на GitHub: репозиторий → Settings → Secrets and variables → Actions → New repository secret, имя PUSH. Код секретный, никому его не пересылай.</p>
         <textarea id="n-code" rows="4" readonly></textarea>
         <div class="row"><button class="btn" id="n-copy">Скопировать код</button></div>
       </div>
@@ -181,7 +181,6 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
 
 <script>
 {
-const VAPID = "BN_svYjPGF8wsFqMJO5G93fbBnBg3VYlRpcBN9V25688qegxlPjOGzSqmo6fL1l-W8s_kPaGdKEaeV4a-vPcvMM";
 const KEY = "sportik.v1";
 
 // ---- Программа v1 (подтверждена 14.12.2026). kg = стартовый вес, step = шаг прибавки
@@ -423,8 +422,9 @@ $("#b-add").onclick = () => {
 $("#b-photo-btn").onclick = () => { S.body.push({date:today(),type:"photo",value:1}); save(); render(); toast("Отмечено"); };
 $("#b-list").addEventListener("click", e => { const b=e.target.closest("[data-bdel]"); if (!b) return; S.body.splice(+b.dataset.bdel,1); save(); render(); });
 
-// ---- Напоминания (Web Push)
-function b64u(s){ const p="=".repeat((4-s.length%4)%4); const r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); }
+// ---- Напоминания (Web Push). Ключи создаются прямо на телефоне и никуда не уходят, кроме секрета PUSH на GitHub
+function b64u(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function unb64u(s){ const p="=".repeat((4-s.length%4)%4); const r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); }
 $("#n-on").onclick = async () => {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (!standalone){ toast("Сначала добавь приложение на экран «Домой» и открой его оттуда"); return; }
@@ -432,9 +432,13 @@ $("#n-on").onclick = async () => {
   try {
     const perm = await Notification.requestPermission();
     if (perm !== "granted"){ toast("Уведомления не разрешены"); return; }
+    const kp = await crypto.subtle.generateKey({name:"ECDSA", namedCurve:"P-256"}, true, ["sign","verify"]);
+    const pub = b64u(await crypto.subtle.exportKey("raw", kp.publicKey));
+    const priv = (await crypto.subtle.exportKey("jwk", kp.privateKey)).d;
     const reg = await navigator.serviceWorker.ready;
-    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID)});
-    localStorage.setItem(KEY+".push", JSON.stringify(sub));
+    const old = await reg.pushManager.getSubscription(); if (old) await old.unsubscribe();
+    const sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:unb64u(pub)});
+    localStorage.setItem(KEY+".push", JSON.stringify({pub, priv, sub}));
     render(); toast("Готово, скопируй код");
   } catch(e){ toast("Не получилось: "+e.message); }
 };

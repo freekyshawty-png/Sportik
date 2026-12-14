@@ -1,5 +1,5 @@
 // Отправляет напоминание на все подписанные устройства.
-// Секреты: VAPID_PRIVATE, SUBSCRIPTIONS (JSON: один объект или массив).
+// Секрет PUSH: код из приложения {pub, priv, sub} (или массив таких для нескольких устройств).
 import webpush from "web-push";
 
 const now = new Date();
@@ -16,14 +16,16 @@ const msgs = [M[kind]];
 if (kind === "snack" && dow === 1) msgs.push({title: "Взвешивание", body: "На этой неделе взвесься в зале перед тренировкой и запиши в «Тело».", url: "./"});
 if (kind === "breakfast" && dom === 1) msgs.push({title: "Фото прогресса", body: "Начало месяца: сделай фото при том же свете и отметь в «Тело».", url: "./"});
 
-webpush.setVapidDetails("https://github.com/" + (process.env.GITHUB_REPOSITORY || ""), process.env.VAPID_PUBLIC || "BN_svYjPGF8wsFqMJO5G93fbBnBg3VYlRpcBN9V25688qegxlPjOGzSqmo6fL1l-W8s_kPaGdKEaeV4a-vPcvMM", process.env.VAPID_PRIVATE);
-let subs = [];
-try { const s = JSON.parse(process.env.SUBSCRIPTIONS || "[]"); subs = Array.isArray(s) ? s : [s]; } catch (e) { console.log("SUBSCRIPTIONS не JSON"); }
-if (!subs.length) { console.log("Нет подписок, пропускаю"); process.exit(0); }
+let cfg = [];
+try { const s = JSON.parse(process.env.PUSH || "[]"); cfg = Array.isArray(s) ? s : [s]; } catch (e) { console.log("PUSH не JSON"); }
+if (!cfg.length) { console.log("Нет секрета PUSH, пропускаю"); process.exit(0); }
 
 let fail = 0;
-for (const sub of subs) for (const m of msgs) {
-  try { await webpush.sendNotification(sub, JSON.stringify(m), {TTL: 3 * 3600}); console.log("ok:", m.title); }
-  catch (e) { fail++; console.log("ошибка:", e.statusCode, e.body); }
+for (const c of cfg) {
+  webpush.setVapidDetails("https://github.com/" + (process.env.GITHUB_REPOSITORY || ""), c.pub, c.priv);
+  for (const m of msgs) {
+    try { await webpush.sendNotification(c.sub, JSON.stringify(m), {TTL: 3 * 3600}); console.log("ok:", m.title); }
+    catch (e) { fail++; console.log("ошибка:", e.statusCode); }
+  }
 }
 if (fail) process.exitCode = 1;
