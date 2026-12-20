@@ -168,9 +168,9 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
       <div class="row"><button class="btn acc" id="m-add">Сохранить</button></div>
       <div id="m-list"></div>
     </details>
-    <h2>Подходы за последние 7 дней</h2>
+    <h2>Подходы за последние 30 дней</h2>
     <div id="p-vol"></div>
-    <p class="muted">Цель — недельный объём по программе. Ниже 60% — повод не пропускать тренировки.</p>
+    <p class="muted">Цель — месячный объём по программе (3 тренировки в неделю). Ниже 60% — повод не пропускать тренировки.</p>
     <h2>Рекорды</h2>
     <table id="p-pr"></table>
     <h2>Вес тела</h2>
@@ -524,9 +524,9 @@ function renderProg(){
     else adv = `За месяц +${fmt(diff)} кг, это быстрее плана. Если на фото заметно прибавилось жира, убери один перекус.`;
   }
   $("#p-adv").textContent = adv;
-  const since = ymd(new Date(Date.now()-6*864e5)); const cnt = {};
+  const since = ymd(new Date(Date.now()-29*864e5)); const cnt = {};
   for (const d in S.workouts) if (d>=since && d<=today()) for (const x of S.workouts[d].sets) if (!x.manual){ const m=MUSCLE[x.ex]; if (m) cnt[m]=(cnt[m]||0)+1; }
-  $("#p-vol").innerHTML = MGOAL.map(([k,n,g])=>`<div class="kv"><span>${n}</span><span>${cnt[k]||0} / ${g}</span></div><div class="bar"><i style="width:${Math.min(100,(cnt[k]||0)/g*100)}%"></i></div>`).join("");
+  $("#p-vol").innerHTML = MGOAL.map(([k,n,g0])=>{ const g=Math.round(g0*30/7); return `<div class="kv"><span>${n}</span><span>${cnt[k]||0} / ${g}</span></div><div class="bar"><i style="width:${Math.min(100,(cnt[k]||0)/g*100)}%"></i></div>`; }).join("");
 }
 $("#p-ex").onchange = () => renderProg();
 $("#m-add").onclick = () => {
