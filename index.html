@@ -168,9 +168,10 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
       <div class="row"><button class="btn acc" id="m-add">Сохранить</button></div>
       <div id="m-list"></div>
     </details>
-    <h2>Подходы за последние 30 дней</h2>
+    <h2>Подходы за месяц</h2>
+    <p class="sub" id="p-cyc"></p>
     <div id="p-vol"></div>
-    <p class="muted">Цель — месячный объём по программе (3 тренировки в неделю). Ниже 60% — повод не пропускать тренировки.</p>
+    <p class="muted">Цель — месячный объём по программе (3 тренировки в неделю). По окончании месяца счётчик обнуляется. Ниже 60% — повод не пропускать тренировки.<br><label>Начало отсчёта <input type="date" id="p-cs" style="width:auto;min-height:36px;padding:4px 8px"></label></p>
     <h2>Рекорды</h2>
     <table id="p-pr"></table>
     <h2>Вес тела</h2>
@@ -524,11 +525,20 @@ function renderProg(){
     else adv = `За месяц +${fmt(diff)} кг, это быстрее плана. Если на фото заметно прибавилось жира, убери один перекус.`;
   }
   $("#p-adv").textContent = adv;
-  const since = ymd(new Date(Date.now()-29*864e5)); const cnt = {};
-  for (const d in S.workouts) if (d>=since && d<=today()) for (const x of S.workouts[d].sets) if (!x.manual){ const m=MUSCLE[x.ex]; if (m) cnt[m]=(cnt[m]||0)+1; }
+  const cs0 = S.cycleStart || "2026-12-15"; const [cy,cm,cd] = cs0.split("-").map(Number);
+  let k0 = 0; const addM = k => ymd(new Date(cy, cm-1+k, cd));
+  while (addM(k0+1) <= today()) k0++;
+  const since = addM(k0), until = addM(k0+1);
+  const daysLeft = Math.round((ts(until)-ts(today()))/864e5);
+  const lastDay = ymd(new Date(ts(until)-864e5));
+  $("#p-cyc").textContent = `Месяц ${k0+1}: ${ruDate(since)} – ${ruDate(lastDay)}. Осталось ${daysLeft} дн.`;
+  $("#p-cs").value = cs0;
+  const cnt = {};
+  for (const d in S.workouts) if (d>=since && d<until) for (const x of S.workouts[d].sets) if (!x.manual){ const m=MUSCLE[x.ex]; if (m) cnt[m]=(cnt[m]||0)+1; }
   $("#p-vol").innerHTML = MGOAL.map(([k,n,g0])=>{ const g=Math.round(g0*30/7); return `<div class="kv"><span>${n}</span><span>${cnt[k]||0} / ${g}</span></div><div class="bar"><i style="width:${Math.min(100,(cnt[k]||0)/g*100)}%"></i></div>`; }).join("");
 }
 $("#p-ex").onchange = () => renderProg();
+$("#p-cs").onchange = () => { if ($("#p-cs").value){ S.cycleStart = $("#p-cs").value; save(); renderProg(); } };
 $("#m-add").onclick = () => {
   const ex=$("#p-ex").value, kg=num($("#m-kg").value), reps=num($("#m-reps").value), d=$("#m-date").value;
   if (!ex || kg==null || reps==null || !d){ toast("Заполни кг, повторы и дату"); return; }
