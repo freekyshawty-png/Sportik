@@ -37,11 +37,15 @@ h2{font-size:17px;margin:18px 0 8px}
 .row{display:flex;gap:6px;margin-top:8px;align-items:center}
 input,select,textarea{font:16px inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
 .row input{text-align:center}
-.row label{flex:1;font-size:11px;color:var(--mut);text-align:center}
+.row label,.row .fld{flex:1;font-size:11px;color:var(--mut);text-align:center}
 .btn{border:0;background:var(--ink);color:var(--bg);font:700 15px inherit;border-radius:12px;padding:10px 14px;min-height:44px;white-space:nowrap}
 .btn.acc{background:var(--acc);color:#fff}
 .btn.ghost{background:var(--soft);color:var(--ink)}
 .btn.sm{min-height:36px;padding:6px 10px;font-size:13px}
+.stp{display:flex;gap:4px;align-items:center}.stp button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;min-width:44px;min-height:44px;font:700 18px inherit}
+.stp input{text-align:center}
+.pick{margin:2px 0 8px;font-size:15px}
+.done span.ed{border-color:var(--acc)}
 .swap{font-size:13px;color:var(--mut);background:none;border:0;text-decoration:underline;padding:4px 0;min-height:32px}
 .timer{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 10px 8px 16px;display:none;align-items:center;gap:8px;z-index:5}
 .timer.show{display:flex}
@@ -258,7 +262,7 @@ function load(){
   S.tpl ||= TPL.map(t=>({...t}));
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast("Не удалось сохранить"); } }
-load();
+load(); regCustom();
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
 
 // ---- Утилиты
@@ -291,7 +295,12 @@ function curDay(){
   if (!past.length) return "A";
   return S.workouts[past[past.length-1]].day === "A" ? "B" : "A";
 }
-function chosen(slot){ const id = S.choice[slot.slot]; return slot.alts.find(a=>a.id===id) || slot.alts[0]; }
+function muscleOf(slot){ return MUSCLE[slot.alts[0].id]; }
+function optionsFor(slot){ const m = muscleOf(slot); const ids = Object.keys(EX).filter(id=>MUSCLE[id]===m); for (const a of slot.alts) if (!ids.includes(a.id)) ids.push(a.id); return ids; }
+function chosen(slot){ const id = S.choice[slot.slot]; return (id && EX[id] && MUSCLE[id]===muscleOf(slot)) ? EX[id] : slot.alts[0]; }
+function regCustom(){ for (const c of (S.customEx||[])){ EX[c.id]=c; MUSCLE[c.id]=c.m; } }
+const MNAME = {chest:"грудь",back:"спина",side:"средняя дельта",rear:"задняя дельта",bi:"бицепс",tri:"трицепс",quad:"квадрицепс",ham:"бицепс бедра"};
+let newFor = null, editSet = null;
 const BM = {heavy:{lo:4,hi:6,kg:75,name:"Тяжёлая неделя"}, light:{lo:8,hi:12,kg:62.5,name:"Лёгкая неделя"}};
 function eff(slot){ if (!slot.bench) return slot; const m=BM[S.benchMode||"heavy"]; return {...slot, lo:m.lo, hi:m.hi}; }
 function lastSession(exId, mode){
@@ -313,11 +322,12 @@ function renderTrain(){
   for (const b of document.querySelectorAll("#t-day button")) b.classList.toggle("on", b.dataset.d===day);
   const w = S.workouts[t] || {sets:[]};
   $("#t-list").innerHTML = PROGRAM[day].map(slot0 => {
-    const slot = eff(slot0); const mode = slot.bench ? (S.benchMode||"heavy") : null;
-    const ex = chosen(slot); const last = lastSession(ex.id, mode);
+    const ex = chosen(slot0); const isB = slot0.bench && ex.id==="bench";
+    const slot = isB ? eff(slot0) : slot0; const mode = isB ? (S.benchMode||"heavy") : null; const last = lastSession(ex.id, mode);
     const todays = w.sets.map((s,i)=>({...s,i})).filter(s=>s.ex===ex.id && (!mode || (s.mode||"heavy")===mode));
     const ref = todays.length ? todays[todays.length-1] : (last ? last.sets[Math.min(todays.length,last.sets.length-1)] : null);
-    const kg = ref ? ref.kg : (mode ? BM[mode].kg : ex.kg); const reps = ref ? ref.reps : slot.lo;
+    const ed = editSet && todays.find(x=>x.i===editSet.i) ? w.sets[editSet.i] : null;
+    const kg = ed ? ed.kg : ref ? ref.kg : (mode ? BM[mode].kg : ex.kg); const reps = ed ? ed.reps : ref ? ref.reps : slot.lo;
     const h = hint(slot, ex, last);
     const lastTxt = last ? "Прошлый раз: "+last.sets.map(s=>fmt(s.kg)+"×"+s.reps).join(" · ") : "Прошлого раза нет. Старт: "+fmt(mode ? BM[mode].kg : ex.kg)+" кг";
     const n = todays.length, full = n >= slot.sets;
@@ -325,16 +335,20 @@ function renderTrain(){
       <h3>${esc(ex.n)}</h3>
       <div class="meta">${slot.sets}×${slot.lo}–${slot.hi} · RIR ${slot.rir} · отдых ${fmt(slot.rest/60)} мин</div>
       ${mode?`<div class="seg" style="margin:4px 0 8px"><button data-bm="heavy" class="${mode==="heavy"?"on":""}">Тяжёлая 4–6</button><button data-bm="light" class="${mode==="light"?"on":""}">Лёгкая 8–12</button></div>`:""}
-      ${slot.alts.length>1?`<button class="swap" data-swap="${slot.slot}">Заменить на: ${esc(slot.alts.find(a=>a.id!==ex.id).n)}</button>`:""}
+      <select class="pick" data-pick="${slot.slot}" aria-label="Упражнение на ${esc(MNAME[muscleOf(slot)]||"")}">${optionsFor(slot).map(id=>`<option value="${esc(id)}"${id===ex.id?" selected":""}>${esc(EX[id].n)}</option>`).join("")}<option value="__new">+ Своё упражнение на ${esc(MNAME[muscleOf(slot)]||"эту мышцу")}…</option></select>
+      ${newFor===slot.slot?`<div class="row"><input data-newname placeholder="Название упражнения"><button class="btn sm" data-newadd="${slot.slot}">Добавить</button><button class="btn ghost sm" data-newx>✕</button></div>`:""}
       <div class="last">${esc(lastTxt)}</div>
       ${h?`<div class="tip">${esc(h)}</div>`:""}
-      ${n?`<div class="done">${todays.map((s,k)=>`<span>✓ ${k+1}) ${fmt(s.kg)}×${s.reps}${s.rir!=null?" · "+s.rir:""}<b data-del="${s.i}">✕</b></span>`).join("")}</div>`:""}
+      ${n?`<div class="done">${todays.map((s,k)=>`<span data-edit="${s.i}" class="${ed&&editSet.i===s.i?"ed":""}">✓ ${k+1}) ${fmt(s.kg)}×${s.reps}${s.rir!=null?" · "+s.rir:""}<b data-del="${s.i}">✕</b></span>`).join("")}</div>`:""}
       <div class="row">
-        <label>кг<input data-k="kg" inputmode="decimal" value="${esc(fmt(kg))}"></label>
-        <label>повт.<input data-k="reps" inputmode="numeric" value="${esc(reps)}"></label>
-        <label>RIR<input data-k="rir" inputmode="numeric" placeholder="–"></label>
-        <button class="btn ${full?"ghost":"acc"}" data-add="${ex.id}">+ подход ${Math.min(n+1,99)}</button>
+        <div class="fld">кг<div class="stp"><button data-st="kg" data-d="-${ex.step||2.5}">−</button><input data-k="kg" inputmode="decimal" value="${esc(fmt(kg))}"><button data-st="kg" data-d="${ex.step||2.5}">+</button></div></div>
+        <div class="fld">повторы<div class="stp"><button data-st="reps" data-d="-1">−</button><input data-k="reps" inputmode="numeric" value="${esc(reps)}"><button data-st="reps" data-d="1">+</button></div></div>
       </div>
+      <div class="row">
+        <label style="flex:0 0 72px">RIR<input data-k="rir" inputmode="numeric" placeholder="–" value="${ed&&ed.rir!=null?ed.rir:""}"></label>
+        ${ed?`<button class="btn acc" style="flex:1" data-save="${editSet.i}">Сохранить подход</button><button class="btn ghost" data-edx>Отмена</button>`:`<button class="btn ${full?"ghost":"acc"}" style="flex:1" data-add="${esc(ex.id)}">+ подход ${Math.min(n+1,99)}</button>`}
+      </div>
+      ${n?`<p class="muted" style="margin:6px 0 0">Нажми на подход, чтобы исправить его.</p>`:""}
     </div>`;
   }).join("");
 }
@@ -342,13 +356,33 @@ $("#t-day").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const t = today(); S.workouts[t] ||= {day:b.dataset.d, sets:[]}; S.workouts[t].day = b.dataset.d; save(); render();
 });
+$("#t-list").addEventListener("change", e => {
+  const pk = e.target.closest("[data-pick]"); if (!pk) return;
+  if (pk.value==="__new"){ newFor = pk.dataset.pick; render(); return; }
+  S.choice[pk.dataset.pick] = pk.value; editSet=null; save(); render();
+});
 $("#t-list").addEventListener("click", e => {
   const bm = e.target.closest("[data-bm]");
   if (bm){ S.benchMode = bm.dataset.bm; save(); render(); return; }
-  const sw = e.target.closest("[data-swap]");
-  if (sw){ const slot = [...PROGRAM.A,...PROGRAM.B].find(s=>s.slot===sw.dataset.swap); const cur = chosen(slot); S.choice[slot.slot] = slot.alts.find(a=>a.id!==cur.id).id; save(); render(); return; }
+  const st = e.target.closest("[data-st]");
+  if (st){ const inp = st.parentElement.querySelector("input"); const v = (num(inp.value)||0) + parseFloat(st.dataset.d); inp.value = fmt(Math.max(0, st.dataset.st==="reps"?Math.round(v):Math.round(v*100)/100)); return; }
+  if (e.target.closest("[data-newx]")){ newFor=null; render(); return; }
+  const na = e.target.closest("[data-newadd]");
+  if (na){ const nm = na.parentElement.querySelector("[data-newname]").value.trim(); if (!nm){ toast("Введи название"); return; }
+    const slot = [...PROGRAM.A,...PROGRAM.B].find(s=>s.slot===na.dataset.newadd);
+    const c = {id:"c"+Date.now(), n:nm, m:muscleOf(slot), kg:chosen(slot).kg, step:2.5};
+    (S.customEx ||= []).push(c); regCustom(); S.choice[slot.slot]=c.id; newFor=null; save(); render(); toast("Добавлено: "+nm); return; }
   const del = e.target.closest("[data-del]");
-  if (del){ const w = S.workouts[today()]; w.sets.splice(+del.dataset.del,1); save(); render(); toast("Подход удалён"); return; }
+  if (del){ const w = S.workouts[today()]; w.sets.splice(+del.dataset.del,1); editSet=null; save(); render(); toast("Подход удалён"); return; }
+  const edt = e.target.closest("[data-edit]");
+  if (edt){ editSet = {i:+edt.dataset.edit}; render(); return; }
+  if (e.target.closest("[data-edx]")){ editSet=null; render(); return; }
+  const sv = e.target.closest("[data-save]");
+  if (sv){ const card = sv.closest(".card"); const g = k => card.querySelector(`[data-k=${k}]`).value;
+    const kg = num(g("kg")), reps = num(g("reps")), rir = num(g("rir"));
+    if (kg==null || reps==null){ toast("Введи вес и повторы"); return; }
+    const x = S.workouts[today()].sets[+sv.dataset.save]; Object.assign(x, {kg, reps:Math.round(reps), rir: rir==null?null:Math.round(rir)});
+    editSet=null; save(); render(); toast("Подход исправлен"); return; }
   const add = e.target.closest("[data-add]");
   if (add){
     unlockAudio();
@@ -357,7 +391,7 @@ $("#t-list").addEventListener("click", e => {
     if (kg==null || reps==null){ toast("Введи вес и повторы"); return; }
     const t = today(); S.workouts[t] ||= {day:curDay(), sets:[]};
     const sl = [...PROGRAM.A,...PROGRAM.B].find(s=>s.slot===card.dataset.slot);
-    S.workouts[t].sets.push({ex:add.dataset.add, kg, reps:Math.round(reps), rir: rir==null?null:Math.round(rir), t:Date.now(), ...(sl.bench?{mode:S.benchMode||"heavy"}:{})});
+    S.workouts[t].sets.push({ex:add.dataset.add, kg, reps:Math.round(reps), rir: rir==null?null:Math.round(rir), t:Date.now(), ...(sl.bench && add.dataset.add==="bench"?{mode:S.benchMode||"heavy"}:{})});
     save(); render();
     const slot = [...PROGRAM.A,...PROGRAM.B].find(s=>s.slot===card.dataset.slot);
     startTimer(slot.rest);
@@ -474,7 +508,7 @@ $("#bk-save").onclick = () => {
 $("#bk-copy").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast("Копия в буфере обмена"); } catch(e){ toast("Не удалось скопировать"); } };
 $("#bk-file").onchange = async e => { const f=e.target.files[0]; if (f) $("#bk-text").value = await f.text(); };
 $("#bk-load").onclick = () => {
-  try { const d = JSON.parse($("#bk-text").value); if (!d.workouts || !d.food) throw 0; S = d; save(); load(); render(); toast("Восстановлено"); }
+  try { const d = JSON.parse($("#bk-text").value); if (!d.workouts || !d.food) throw 0; S = d; save(); load(); regCustom(); render(); toast("Восстановлено"); }
   catch(e){ toast("Это не похоже на копию Sportik"); }
 };
 
@@ -507,8 +541,8 @@ function renderProg(){
   if (!$("#m-date").value) $("#m-date").value = today();
   const hist=[]; for (const d of Object.keys(S.workouts).sort().reverse()) S.workouts[d].sets.forEach((x,i)=>{ if (x.ex===ex) hist.push({d,i,x}); });
   $("#m-list").innerHTML = hist.length ? "<h2>История упражнения</h2>"+hist.slice(0,40).map(h=>`<div class="li"><span class="n">${esc(ruDate(h.d))}</span><span>${fmt(h.x.kg)}×${h.x.reps}</span><button class="x" data-md="${h.d}|${h.i}" aria-label="Удалить">✕</button></div>`).join("") : "";
-  $("#p-cap").textContent = "Расчётный максимум на 1 повтор, кг. Растёт, значит растёт сила, а с ней и мышцы.";
-  requestAnimationFrame(()=>line($("#p-ch"), pts.map(p=>[p[0],Math.round(p[1]*10)/10]), "var(--acc)", "1ПМ, кг"));
+  $("#p-cap").textContent = "Это не вес на снаряде, а расчёт: сколько ты поднял бы на 1 раз по твоим подходам. Например, 62,5×8 ≈ 79 кг. Растёт он, значит растёт сила, а с ней и мышцы.";
+  requestAnimationFrame(()=>line($("#p-ch"), pts.map(p=>[p[0],Math.round(p[1]*10)/10]), "var(--acc)", "Расчётный максимум на 1 повтор, кг"));
   const pr = {}; for (const d in S.workouts) for (const s of S.workouts[d].sets){ const v=e1rm(s.kg,s.reps); if (!pr[s.ex] || v>pr[s.ex].v) pr[s.ex]={v,kg:s.kg,reps:s.reps,d}; }
   const prs = Object.keys(pr).filter(id=>EX[id]);
   $("#p-pr").innerHTML = prs.length ? prs.map(id=>`<tr><td>${esc(EX[id].n)}</td><td>${fmt(pr[id].kg)}×${pr[id].reps}</td></tr>`).join("") : `<tr><td class="muted">Рекорды появятся после первых тренировок</td><td></td></tr>`;
