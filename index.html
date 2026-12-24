@@ -67,6 +67,7 @@ nav svg{display:block;margin:0 auto 3px;width:22px;height:22px}
 .li .q{display:flex;align-items:center;gap:4px}
 .li .q button,.x{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-width:34px;min-height:34px;font:600 15px inherit}
 .muted{color:var(--mut);font-size:13px}
+.tips{padding-left:18px;font-size:14px}.tips li{margin-bottom:6px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:7px 0;border-bottom:1px solid var(--line)}
@@ -97,21 +98,56 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
     <p class="sub" id="f-date"></p>
     <div id="f-bars"></div>
     <div class="adv" id="f-adv"></div>
-    <h2>Добавить в одно касание</h2>
-    <div class="chips" id="f-chips"></div>
-    <details id="f-custom"><summary>+ Своё блюдо</summary>
-      <input id="c-name" placeholder="Название, например «Шаурма»">
-      <div class="grid4" style="margin-top:6px">
-        <input id="c-kcal" inputmode="decimal" placeholder="ккал">
-        <input id="c-p" inputmode="decimal" placeholder="Б, г">
-        <input id="c-f" inputmode="decimal" placeholder="Ж, г">
-        <input id="c-c" inputmode="decimal" placeholder="У, г">
-      </div>
-      <div class="row"><button class="btn" id="c-add">Добавить</button><button class="btn ghost" id="c-save">Добавить и сохранить шаблон</button></div>
-    </details>
+
+    <h2>Мои блюда — в одно касание</h2>
+    <div class="chips" id="f-dishes"></div>
+    <p class="muted">Нажми ✎ в «Управлении блюдами», чтобы поправить состав.</p>
+
+    <div class="card" id="bld">
+      <h3 id="b-title">Собрать блюдо или добавить продукт</h3>
+      <div id="b-rows"></div>
+      <div class="kv" style="margin:8px 0"><b>Итого</b><b id="b-tot">0 ккал</b></div>
+      <input id="b-name" placeholder="Название блюда (для сохранения)">
+      <div class="row"><button class="btn acc" id="b-eat">Съел</button><button class="btn ghost" id="b-save">Сохранить блюдо</button><button class="btn ghost" id="b-clear" aria-label="Очистить">✕</button></div>
+      <h2 style="margin-top:14px">Продукты</h2>
+      <input id="i-q" type="search" placeholder="Поиск: курица, рис, яйцо…">
+      <div class="chips" id="i-cats" style="margin:8px 0"></div>
+      <div id="i-list"></div>
+    </div>
+
     <h2>Съедено сегодня</h2>
     <div id="f-eaten"></div>
-    <details><summary>Цели и шаблоны</summary>
+
+    <details><summary>+ Свой продукт по этикетке</summary>
+      <p class="muted">Цифры на 100 г с упаковки. Порцию указывать необязательно.</p>
+      <input id="n-name" placeholder="Название, например «Протеин Optimum»">
+      <div class="grid4" style="margin-top:6px">
+        <input id="n-kcal" inputmode="decimal" placeholder="ккал">
+        <input id="n-p" inputmode="decimal" placeholder="Б">
+        <input id="n-f" inputmode="decimal" placeholder="Ж">
+        <input id="n-c" inputmode="decimal" placeholder="У">
+      </div>
+      <div class="row"><input id="n-un" placeholder="Порция, напр. «1 скуп»"><input id="n-ug" inputmode="decimal" placeholder="её вес, г"></div>
+      <div class="row"><button class="btn" id="n-add">Сохранить продукт</button></div>
+    </details>
+
+    <details><summary>Лайфхаки: как считать точнее без весов</summary>
+      <ul class="tips">
+        <li><b>Мясо и рыба считай готовыми.</b> Ладонь (размер и толщина) ≈ 120 г готовой курицы ≈ 35 г белка.</li>
+        <li><b>Гарнир тоже готовый.</b> Кулак ≈ 150 г варёного риса, гречки или макарон. Сухой крупы в нём в 2,5–3 раза меньше.</li>
+        <li><b>Масло — главная ошибка.</b> 1 ст. л. = 120 ккал. Жаришь на сковороде — добавляй хотя бы 1 ч. л. масла на порцию.</li>
+        <li><b>Соусы отдельно.</b> 1 ст. л. лёгкого майонеза ≈ 45 ккал, обычного ≈ 100.</li>
+        <li><b>Ложка с горкой ≈ полторы.</b> Арахисовая паста «ложкой» обычно 25–30 г, а не 16.</li>
+        <li><b>Один раз посмотри этикетки</b> своего протеина, пудинга, форели и брынзы и внеси их как «свой продукт» — точность сильно вырастет.</li>
+        <li><b>Собери свои обычные блюда один раз</b> и дальше добавляй их в одно касание. Съел больше или меньше — меняй порцию кнопками − и +.</li>
+        <li><b>Главный судья — весы раз в неделю.</b> Счётчик может ошибаться на 10–20%, но если вес растёт по плану, всё в порядке.</li>
+      </ul>
+    </details>
+
+    <details><summary>Управление блюдами и цели</summary>
+      <div id="d-list"></div>
+      <div class="row"><button class="btn ghost sm" id="d-reset">Вернуть стандартные блюда</button></div>
+      <h2>Цели на день</h2>
       <div class="grid4">
         <label class="muted">ккал<input id="g-kcal" inputmode="decimal"></label>
         <label class="muted">Б<input id="g-p" inputmode="decimal"></label>
@@ -119,9 +155,6 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
         <label class="muted">У<input id="g-c" inputmode="decimal"></label>
       </div>
       <div class="row"><button class="btn sm" id="g-save">Сохранить цели</button></div>
-      <h2>Шаблоны</h2>
-      <div id="tpl-list"></div>
-      <div class="row"><button class="btn ghost sm" id="tpl-reset">Вернуть удалённые стандартные шаблоны</button></div>
     </details>
   </section>
 
@@ -233,27 +266,79 @@ const MUSCLE = {bench:"chest",incl_db:"chest",lever_press:"chest",dip_machine:"c
 const MGOAL = [["chest","Грудь",16],["back","Спина",12],["side","Средняя дельта",12],["rear","Задняя дельта",5],["bi","Бицепс",15],["tri","Трицепс",9],["quad","Квадрицепс",8],["ham","Бицепс бедра",8]];
 const EX = {}; for (const d of "AB") for (const s of PROGRAM[d]) for (const a of s.alts) EX[a.id] = a;
 
-// Примерные значения на порцию, как ты обычно готовишь (можно править в «Цели и шаблоны»)
-const TPL = [
-  {id:"smoothie",n:"Смузи (тренир.)",kcal:745,p:70,f:26,c:63},
-  {id:"oats",n:"Овсянка с протеином",kcal:675,p:58,f:14,c:80},
-  {id:"trout",n:"Бутеры с форелью ×3",kcal:500,p:33,f:24,c:36},
-  {id:"chicken",n:"Курица/индейка + гарнир",kcal:650,p:57,f:16,c:64},
-  {id:"eggs",n:"Яйца с бананом",kcal:345,p:28,f:12,c:32},
-  {id:"salad",n:"Салат с мясом",kcal:350,p:25,f:20,c:12},
-  {id:"pizza",n:"ПП‑пицца",kcal:550,p:35,f:22,c:50},
-  {id:"cottage",n:"Творог 200 г",kcal:240,p:34,f:10,c:6},
-  {id:"yogurt",n:"Греческий йогурт",kcal:150,p:15,f:5,c:10},
-  {id:"bar",n:"Протеиновый батончик",kcal:200,p:20,f:7,c:18},
-  {id:"whey",n:"Протеин, порция",kcal:120,p:24,f:2,c:3},
-  {id:"milk",n:"Молоко, стакан",kcal:130,p:7,f:6,c:12},
-  {id:"banana",n:"Банан",kcal:105,p:1,f:0,c:27},
-  {id:"apple",n:"Яблоко",kcal:80,p:0,f:0,c:20},
-  {id:"dates",n:"Финики ×3",kcal:70,p:1,f:0,c:18},
-  {id:"choc",n:"Шоколадка",kcal:230,p:3,f:9,c:35},
-  {id:"burger",n:"Бургер",kcal:550,p:28,f:28,c:45},
-  {id:"rolls",n:"Роллы, 8 шт",kcal:400,p:15,f:10,c:60},
-  {id:"seeds",n:"Семечки, горсть",kcal:180,p:6,f:16,c:4}
+// ---- Продукты: средние значения на 100 г (таблицы USDA FoodData Central и российские таблицы состава), порции — типичные
+// [id, название, категория, ккал, Б, Ж, У, [[порция, г], ...]]
+const ING_RAW = [
+  ["chick","Куриная грудка готовая","Мясо и рыба",165,31,3.6,0,[["ладонь",120]]],
+  ["thigh","Куриное бедро готовое, без кожи","Мясо и рыба",209,26,11,0,[["1 шт",90]]],
+  ["turkey","Филе индейки готовое","Мясо и рыба",147,30,2,0,[["ладонь",120]]],
+  ["beef","Говядина/фарш 15% готовый","Мясо и рыба",250,26,15,0,[["ладонь",120]]],
+  ["trout","Форель слабосолёная/копчёная","Мясо и рыба",186,21,11,0,[["ломтик",20]]],
+  ["salmon","Сёмга запечённая","Мясо и рыба",206,22,12,0,[["ладонь",120]]],
+  ["cod","Белая рыба готовая (минтай, треска)","Мясо и рыба",105,23,0.9,0,[["ладонь",120]]],
+  ["tuna","Тунец консервированный в с/с","Мясо и рыба",116,26,1,0,[["банка без жидкости",130]]],
+  ["shrimp","Креветки варёные","Мясо и рыба",99,24,0.3,0.2,[["горсть",60]]],
+  ["egg","Яйцо","Яйца и молочка",143,12.6,9.5,0.7,[["1 шт",55]]],
+  ["cott5","Творог 5%","Яйца и молочка",121,17,5,1.8,[["пачка",200],["ст. л.",25]]],
+  ["cott2","Творог 2%","Яйца и молочка",103,18,2,3.3,[["пачка",200],["ст. л.",25]]],
+  ["milk","Молоко 2,5%","Яйца и молочка",52,2.8,2.5,4.7,[["стакан 250 мл",258],["100 мл",103]]],
+  ["kefir","Кефир 1%","Яйца и молочка",40,3,1,4,[["стакан 250 мл",255]]],
+  ["greek","Греческий йогурт 2%","Яйца и молочка",66,8,2,4,[["баночка",140],["ст. л.",25]]],
+  ["pudding","Протеиновый пудинг без сахара","Яйца и молочка",75,10,1.5,5.4,[["стаканчик",200]]],
+  ["brynza","Брынза","Яйца и молочка",260,18,20,0.5,[["ломтик",15]]],
+  ["cheese","Сыр твёрдый","Яйца и молочка",360,24,29,0,[["ломтик",20]]],
+  ["sourcr","Сметана 15%","Яйца и молочка",160,2.6,15,3,[["ст. л.",20]]],
+  ["whey","Протеин сывороточный","Яйца и молочка",380,75,5,7,[["скуп",30]]],
+  ["rice","Рис варёный","Гарниры и хлеб",130,2.7,0.3,28,[["кулак",150]]],
+  ["buck","Гречка варёная","Гарниры и хлеб",92,3.4,0.6,20,[["кулак",150]]],
+  ["pasta","Макароны варёные","Гарниры и хлеб",158,5.8,0.9,31,[["кулак",150]]],
+  ["potato","Картофель отварной","Гарниры и хлеб",87,1.9,0.1,20,[["1 шт",150],["кулак",150]]],
+  ["mash","Пюре на молоке","Гарниры и хлеб",106,2.5,3.6,15.8,[["кулак",180]]],
+  ["oats","Овсяные хлопья сухие","Гарниры и хлеб",352,12.3,6.2,61.8,[["полстакана",40],["ст. л.",12]]],
+  ["rye","Хлеб чёрный (ржаной)","Гарниры и хлеб",208,6.8,1.3,40.7,[["ломтик",30]]],
+  ["wbread","Хлеб белый","Гарниры и хлеб",265,9,3.2,49,[["ломтик",30]]],
+  ["tort","Лепёшка пшеничная (тортилья)","Гарниры и хлеб",304,8,8,50,[["1 шт",60]]],
+  ["banana","Банан","Фрукты и овощи",89,1.1,0.3,22.8,[["1 шт",120]]],
+  ["apple","Яблоко","Фрукты и овощи",52,0.3,0.2,13.8,[["1 шт",180]]],
+  ["dates","Финики сушёные","Фрукты и овощи",282,2.5,0.4,75,[["1 шт",8]]],
+  ["orange","Апельсин","Фрукты и овощи",47,0.9,0.1,11.8,[["1 шт",150]]],
+  ["tomato","Помидор","Фрукты и овощи",18,0.9,0.2,3.9,[["1 шт",120]]],
+  ["cucum","Огурец","Фрукты и овощи",15,0.7,0.1,3.6,[["1 шт",120]]],
+  ["pepper","Перец болгарский","Фрукты и овощи",26,1,0.3,6,[["1 шт",150]]],
+  ["lettuce","Листья салата","Фрукты и овощи",15,1.4,0.2,2.9,[["горсть",30]]],
+  ["vegmix","Овощная смесь (тушёная, без масла)","Фрукты и овощи",50,2.5,0.4,9,[["кулак",150]]],
+  ["oil","Масло растительное","Соусы и масла",884,0,100,0,[["ч. л.",5],["ст. л.",14]]],
+  ["mayol","Майонез лёгкий (~30%)","Соусы и масла",300,0.5,30,5,[["ст. л.",15]]],
+  ["mayo","Майонез обычный (67%)","Соусы и масла",627,1,67,3,[["ст. л.",15]]],
+  ["ketch","Кетчуп","Соусы и масла",112,1,0.1,26,[["ст. л.",17]]],
+  ["pb","Арахисовая паста","Соусы и масла",588,25,50,20,[["ст. л.",16],["ст. л. с горкой",28]]],
+  ["honey","Мёд","Соусы и масла",304,0.3,0,82,[["ч. л.",7],["ст. л.",21]]],
+  ["cocoa","Какао‑порошок","Соусы и масла",228,19.6,13.7,57.9,[["ч. л.",5]]],
+  ["bar","Протеиновый батончик","Перекусы и сладкое",333,33,12,30,[["1 шт",60]]],
+  ["milkyway","Milky Way","Перекусы и сладкое",456,3.8,16.5,72,[["1 шт",26]]],
+  ["choc","Шоколад молочный","Перекусы и сладкое",535,7.7,30,59,[["плитка",90],["2 дольки",10]]],
+  ["seeds","Семечки очищенные","Перекусы и сладкое",582,19,50,24,[["горсть",30]]],
+  ["popcorn","Попкорн солёный","Перекусы и сладкое",500,9,28,57,[["миска",30]]],
+  ["walnut","Грецкие орехи","Перекусы и сладкое",654,15,65,14,[["горсть",30]]],
+  ["almond","Миндаль","Перекусы и сладкое",579,21,50,22,[["горсть",30]]],
+  ["chips","Чипсы","Перекусы и сладкое",536,7,35,53,[["горсть",30]]],
+  ["burger","Бургер (средний)","Фастфуд",250,13,12,24,[["1 шт",200]]],
+  ["rolls","Роллы (Филадельфия)","Фастфуд",200,8,8,24,[["1 шт",30]]],
+  ["shawarma","Шаурма","Фастфуд",220,10,11,21,[["1 шт",350]]],
+  ["pizza","Пицца обычная","Фастфуд",266,11,10,33,[["кусок",110]]],
+  ["juice","Сок апельсиновый","Перекусы и сладкое",45,0.7,0.2,10.4,[["стакан",250]]]
+];
+const INGB = ING_RAW.map(([id,n,cat,kcal,p,f,c,units])=>({id,n,cat,kcal,p,f,c,units:units.map(([n,g])=>({n,g}))}));
+const CATS = ["Мясо и рыба","Яйца и молочка","Гарниры и хлеб","Фрукты и овощи","Соусы и масла","Перекусы и сладкое","Фастфуд","Мои продукты"];
+// Твои обычные блюда, собранные из продуктов: [id ингредиента, порция (имя или "г"), количество]
+const DISH0 = [
+  {id:"smoothie",n:"Смузи (тренир.)",items:[["cott5","пачка",1],["pb","ст. л.",1],["honey","ч. л.",1],["banana","1 шт",1],["whey","скуп",1],["milk","стакан 250 мл",1]]},
+  {id:"oats",n:"Овсянка с протеином",items:[["oats","полстакана",1],["milk","100 мл",2],["pudding","г",100],["dates","1 шт",3],["whey","скуп",1]]},
+  {id:"trout",n:"Бутеры с форелью и брынзой ×3",items:[["rye","ломтик",3],["trout","ломтик",3],["brynza","ломтик",3]]},
+  {id:"chicken",n:"Курица/индейка + гарнир",items:[["chick","ладонь",1],["rice","кулак",1],["oil","ч. л.",1],["tomato","1 шт",1],["cucum","1 шт",1]]},
+  {id:"eggs",n:"Яйца с бананом (десерт)",items:[["egg","1 шт",2],["banana","1 шт",1],["greek","ст. л.",2],["cocoa","ч. л.",1]]},
+  {id:"salad",n:"Салат с курицей",items:[["tomato","1 шт",1],["cucum","1 шт",1],["pepper","1 шт",0.5],["lettuce","горсть",1],["chick","г",100],["mayol","ст. л.",1]]},
+  {id:"pizza",n:"ПП‑пицца на лепёшке",items:[["tort","1 шт",1],["chick","г",80],["cheese","ломтик",2],["ketch","ст. л.",1],["tomato","1 шт",0.5]]}
 ];
 
 // ---- Хранилище
@@ -262,7 +347,12 @@ function load(){
   try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ S = {}; }
   S.workouts ||= {}; S.food ||= {}; S.body ||= []; S.choice ||= {};
   S.targets ||= {kcal:2700,p:140,f:80,c:330};
-  S.tpl ||= TPL.map(t=>({...t}));
+  if (!S.dishes){ // миграция со старых шаблонов: свои оставляем с фиксированными цифрами, стандартные заменяем пересчитанными
+    S.dishes = JSON.parse(JSON.stringify(DISH0));
+    for (const t of (S.tpl||[])) if (String(t.id||"").startsWith("u")) S.dishes.push({id:t.id, n:t.n, fixed:{kcal:t.kcal,p:t.p,f:t.f,c:t.c}});
+    delete S.tpl;
+  }
+  S.myIng ||= [];
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast("Не удалось сохранить"); } }
 load(); regCustom();
@@ -440,8 +530,17 @@ $("#tm-p").onclick = () => { tEnd += 15000; tick(); };
 $("#tm-x").onclick = () => { clearInterval(tInt); $("#timer").classList.remove("show"); };
 
 // ---- Еда
+function ingAll(){ return [...INGB, ...(S.myIng||[])]; }
+function ingById(id){ return ingAll().find(i=>i.id===id); }
+function unitG(ing, u){ if (u==="г") return 1; const x = ing.units.find(z=>z.n===u); return x ? x.g : 100; }
+function itemMacro([id,u,q]){ const ing = ingById(id); if (!ing) return {kcal:0,p:0,f:0,c:0}; const g = unitG(ing,u)*q/100; return {kcal:ing.kcal*g, p:ing.p*g, f:ing.f*g, c:ing.c*g}; }
+function sumM(list){ return list.reduce((a,x)=>{ for (const k of ["kcal","p","f","c"]) a[k]+=x[k]; return a; },{kcal:0,p:0,f:0,c:0}); }
+function dishMacro(d){ if (d.fixed) return d.fixed; return sumM(d.items.map(itemMacro)); }
+const r0 = x => Math.round(x);
+let build = [], buildFor = null, cat = CATS[0];
 function dayFood(){ return S.food[today()] ||= []; }
 function totals(list){ return list.reduce((a,x)=>{ for(const k of ["kcal","p","f","c"]) a[k]+=x[k]*x.q; return a; },{kcal:0,p:0,f:0,c:0}); }
+function logEntry(n, m){ const d=new Date(); dayFood().push({n, kcal:r0(m.kcal), p:r0(m.p), f:r0(m.f), c:r0(m.c), q:1, time:pad(d.getHours())+":"+pad(d.getMinutes())}); save(); render(); toast("Добавлено: "+n); }
 function renderFood(){
   $("#f-date").textContent = ruDate(today());
   const list = S.food[today()] || []; const T = totals(list); const G = S.targets;
@@ -451,37 +550,69 @@ function renderFood(){
   let adv;
   if (!list.length) adv = h<14 ? "Начни день с белка: овсянка с протеином или смузи." : "Сегодня ещё ничего не записано. Добавь, что уже съел.";
   else if (leftP > 25){
-    const eaten = new Set(list.map(x=>x.id));
-    const sug = S.tpl.filter(t=>!eaten.has(t.id) && t.p/Math.max(t.kcal,1) > 0.07).sort((a,b)=>b.p-a.p).slice(0,2).map(t=>t.n.toLowerCase());
-    adv = `До цели ${Math.round(leftP)} г белка.${sug.length?" Подойдёт: "+sug.join(" или ")+".":""}`;
+    const eaten = new Set(list.map(x=>x.n));
+    const sug = S.dishes.map(d=>({d,m:dishMacro(d)})).filter(x=>!eaten.has(x.d.n) && x.m.p/Math.max(x.m.kcal,1) > 0.07).sort((a,b)=>b.m.p-a.m.p).slice(0,2).map(x=>x.d.n.toLowerCase());
+    adv = `До цели ${Math.round(leftP)} г белка.${sug.length?" Подойдёт: "+sug.join(" или ")+".":" Подойдёт творог, яйца, курица или протеин."}`;
   } else if (leftK > 300) adv = `Белок почти добран. До калорий ещё ~${Math.round(leftK)} ккал: гарнир, фрукты или перекус.`;
   else if (leftK < -400) adv = "Сегодня заметно больше цели. Ничего страшного, считается среднее за неделю.";
   else adv = "День в норме по белку и калориям. Отлично.";
   $("#f-adv").textContent = adv;
-  $("#f-chips").innerHTML = S.tpl.map((t,i)=>`<button data-tpl="${i}">${esc(t.n)}</button>`).join("");
+  $("#f-dishes").innerHTML = S.dishes.map((d,i)=>{ const m=dishMacro(d); return `<button data-dish="${i}">${esc(d.n)} <span class="muted">${r0(m.kcal)}</span></button>`; }).join("") || `<p class="muted">Собери первое блюдо ниже.</p>`;
+  // конструктор
+  $("#b-title").textContent = buildFor!=null ? "Редактирование: "+(S.dishes[buildFor]?.n||"") : "Собрать блюдо или добавить продукт";
+  $("#b-rows").innerHTML = build.length ? build.map((it,i)=>{ const ing=ingById(it[0]); if (!ing) return ""; const m=itemMacro(it); const opts=[...ing.units.map(u=>u.n),"г"];
+    return `<div class="li" style="flex-wrap:wrap"><span class="n">${esc(ing.n)}<br><span class="muted">${r0(m.kcal)} ккал · Б ${fmt(Math.round(m.p*10)/10)} · Ж ${fmt(Math.round(m.f*10)/10)} · У ${fmt(Math.round(m.c*10)/10)}</span></span>
+      <span class="q"><button data-bq="${i}" data-d="-1">−</button><b style="min-width:34px;text-align:center">${esc(fmt(it[2]))}</b><button data-bq="${i}" data-d="1">+</button></span>
+      <select data-bu="${i}" style="width:auto;min-height:36px;padding:4px 6px;font-size:14px">${opts.map(o=>`<option${o===it[1]?" selected":""}>${esc(o)}</option>`).join("")}</select>
+      <button class="x" data-bx="${i}" aria-label="Убрать">✕</button></div>`; }).join("") : `<p class="muted">Выбери продукты из списка ниже. Каждый добавится одной порцией, количество меняй кнопками − и +.</p>`;
+  const bt = sumM(build.map(itemMacro));
+  $("#b-tot").textContent = `${r0(bt.kcal)} ккал · Б ${r0(bt.p)} · Ж ${r0(bt.f)} · У ${r0(bt.c)}`;
+  $("#i-cats").innerHTML = CATS.map(c=>`<button data-cat="${esc(c)}" style="${c===cat?"background:var(--acc);color:#fff;border-color:var(--acc)":""}">${esc(c)}</button>`).join("");
+  const q = $("#i-q").value.trim().toLowerCase();
+  const ings = ingAll().filter(i=> q ? i.n.toLowerCase().includes(q) : i.cat===cat);
+  $("#i-list").innerHTML = ings.length ? ings.map(i=>{ const u=i.units[0]; const g=u?u.g:100; return `<div class="li"><span class="n">${esc(i.n)}<br><span class="muted">${u?esc(u.n)+" ≈ "+g+" г: "+r0(i.kcal*g/100)+" ккал, Б "+fmt(Math.round(i.p*g/10)/10)+" · ":""}100 г: ${r0(i.kcal)} ккал, Б ${fmt(i.p)}</span></span>${i.mine?`<button class="x" data-idel="${esc(i.id)}" aria-label="Удалить">✕</button>`:""}<button class="btn sm" data-ing="${esc(i.id)}">+</button></div>`; }).join("") : `<p class="muted">${q?"Ничего не нашлось. Добавь свой продукт по этикетке ниже.":"Здесь появятся твои продукты по этикетке."}</p>`;
+  // съедено
   $("#f-eaten").innerHTML = list.length ? list.map((x,i)=>`<div class="li"><span class="n">${esc(x.time)} ${esc(x.n)}<br><span class="muted">${Math.round(x.kcal*x.q)} ккал · Б ${Math.round(x.p*x.q)} · Ж ${Math.round(x.f*x.q)} · У ${Math.round(x.c*x.q)}</span></span><span class="q"><button data-qm="${i}">−</button>${fmt(x.q)}<button data-qp="${i}">+</button></span></div>`).join("") : `<p class="muted">Пока пусто.</p>`;
   for (const k of ["kcal","p","f","c"]) $("#g-"+k).value = G[k];
-  $("#tpl-list").innerHTML = S.tpl.map((t,i)=>`<div class="li"><span class="n">${esc(t.n)}<br><span class="muted">${t.kcal} ккал · Б ${t.p} · Ж ${t.f} · У ${t.c}</span></span><button class="x" data-tdel="${i}" aria-label="Удалить шаблон">✕</button></div>`).join("");
+  $("#d-list").innerHTML = S.dishes.map((d,i)=>{ const m=dishMacro(d); return `<div class="li"><span class="n">${esc(d.n)}<br><span class="muted">${r0(m.kcal)} ккал · Б ${r0(m.p)} · Ж ${r0(m.f)} · У ${r0(m.c)}${d.items?" · "+d.items.map(it=>(ingById(it[0])||{n:"?"}).n.split(" ")[0].toLowerCase()).join(", "):""}</span></span>${d.items?`<button class="x" data-dedit="${i}" aria-label="Изменить">✎</button>`:""}<button class="x" data-ddel="${i}" aria-label="Удалить">✕</button></div>`; }).join("");
 }
-function addFood(t){ const d=new Date(); dayFood().push({id:t.id||null,n:t.n,kcal:t.kcal,p:t.p,f:t.f,c:t.c,q:1,time:pad(d.getHours())+":"+pad(d.getMinutes())}); save(); render(); toast("Добавлено: "+t.n); }
-$("#f-chips").addEventListener("click", e => { const b=e.target.closest("[data-tpl]"); if (b) addFood(S.tpl[+b.dataset.tpl]); });
+$("#f-dishes").addEventListener("click", e => { const b=e.target.closest("[data-dish]"); if (!b) return; const d=S.dishes[+b.dataset.dish]; logEntry(d.n, dishMacro(d)); });
+$("#i-cats").addEventListener("click", e => { const b=e.target.closest("[data-cat]"); if (!b) return; cat=b.dataset.cat; $("#i-q").value=""; render(); });
+$("#i-q").addEventListener("input", () => renderFood());
+$("#i-list").addEventListener("click", e => {
+  const a=e.target.closest("[data-ing]"); if (a){ const ing=ingById(a.dataset.ing); build.push([ing.id, ing.units[0]?ing.units[0].n:"г", ing.units[0]?1:100]); render(); toast("В блюдо: "+ing.n); return; }
+  const d=e.target.closest("[data-idel]"); if (d){ if (d.dataset.sure!=="1"){ d.dataset.sure="1"; d.textContent="?"; return; } S.myIng=S.myIng.filter(i=>i.id!==d.dataset.idel); save(); render(); }
+});
+$("#b-rows").addEventListener("click", e => {
+  const q=e.target.closest("[data-bq]"); if (q){ const it=build[+q.dataset.bq]; const st = it[1]==="г" ? 10 : 0.5; it[2]=Math.max(st, Math.round((it[2]+st*(+q.dataset.d))*100)/100); render(); return; }
+  const x=e.target.closest("[data-bx]"); if (x){ build.splice(+x.dataset.bx,1); render(); }
+});
+$("#b-rows").addEventListener("change", e => { const s=e.target.closest("[data-bu]"); if (!s) return; const it=build[+s.dataset.bu]; const ing=ingById(it[0]); const g=unitG(ing,it[1])*it[2]; it[1]=s.value; it[2]= s.value==="г" ? Math.round(g) : Math.max(0.5, Math.round(g/unitG(ing,s.value)*2)/2); render(); });
+function clearBuild(){ build=[]; buildFor=null; $("#b-name").value=""; }
+$("#b-eat").onclick = () => { if (!build.length){ toast("Добавь продукты"); return; } const n = $("#b-name").value.trim() || build.map(it=>ingById(it[0]).n.split(" ")[0]).join(" + "); logEntry(n, sumM(build.map(itemMacro))); clearBuild(); render(); };
+$("#b-save").onclick = () => { if (!build.length){ toast("Добавь продукты"); return; } const n=$("#b-name").value.trim(); if (!n){ toast("Назови блюдо"); $("#b-name").focus(); return; }
+  const d = {id: buildFor!=null ? S.dishes[buildFor].id : "d"+Date.now(), n, items: build.map(it=>[...it])};
+  if (buildFor!=null) S.dishes[buildFor]=d; else S.dishes.push(d); save(); clearBuild(); render(); toast("Блюдо сохранено: "+n); };
+$("#b-clear").onclick = () => { clearBuild(); render(); };
 $("#f-eaten").addEventListener("click", e => {
   const m=e.target.closest("[data-qm]"), p=e.target.closest("[data-qp]"); const list=dayFood();
   if (p){ list[+p.dataset.qp].q += 0.5; }
   else if (m){ const x=list[+m.dataset.qm]; x.q -= 0.5; if (x.q<=0) list.splice(+m.dataset.qm,1); }
   else return; save(); render();
 });
-function customItem(){
-  const n=$("#c-name").value.trim(), kcal=num($("#c-kcal").value), p=num($("#c-p").value)||0, f=num($("#c-f").value)||0, c=num($("#c-c").value)||0;
-  if (!n || kcal==null){ toast("Нужны название и калории"); return null; }
-  for (const id of ["c-name","c-kcal","c-p","c-f","c-c"]) $("#"+id).value="";
-  return {id:"u"+Date.now(), n, kcal:Math.round(kcal), p:Math.round(p), f:Math.round(f), c:Math.round(c)};
-}
-$("#c-add").onclick = () => { const t=customItem(); if (t) addFood(t); };
-$("#c-save").onclick = () => { const t=customItem(); if (t){ S.tpl.push(t); addFood(t); } };
+$("#d-list").addEventListener("click", e => {
+  const ed=e.target.closest("[data-dedit]"); if (ed){ const i=+ed.dataset.dedit; buildFor=i; build=S.dishes[i].items.map(it=>[...it]); $("#b-name").value=S.dishes[i].n; render(); $("#bld").scrollIntoView({behavior:"smooth"}); return; }
+  const dl=e.target.closest("[data-ddel]"); if (dl){ if (dl.dataset.sure!=="1"){ dl.dataset.sure="1"; dl.textContent="?"; setTimeout(()=>{ dl.dataset.sure=""; dl.textContent="✕"; },2500); return; } const d=S.dishes.splice(+dl.dataset.ddel,1)[0]; save(); render(); toast("Удалено: "+d.n); }
+});
+$("#d-reset").onclick = () => { const have=new Set(S.dishes.map(d=>d.id)); const miss=DISH0.filter(d=>!have.has(d.id)); for (const d of miss) S.dishes.push(JSON.parse(JSON.stringify(d))); save(); render(); toast(miss.length?"Вернул: "+miss.length:"Все стандартные блюда на месте"); };
+$("#n-add").onclick = () => {
+  const n=$("#n-name").value.trim(), kcal=num($("#n-kcal").value), p=num($("#n-p").value)||0, f=num($("#n-f").value)||0, c=num($("#n-c").value)||0, un=$("#n-un").value.trim(), ug=num($("#n-ug").value);
+  if (!n || kcal==null){ toast("Нужны название и ккал на 100 г"); return; }
+  (S.myIng ||= []).push({id:"i"+Date.now(), n, cat:"Мои продукты", kcal, p, f, c, units: (un&&ug)?[{n:un,g:ug}]:[], mine:true});
+  for (const id of ["n-name","n-kcal","n-p","n-f","n-c","n-un","n-ug"]) $("#"+id).value="";
+  cat="Мои продукты"; save(); render(); toast("Продукт сохранён: "+n);
+};
 $("#g-save").onclick = () => { for (const k of ["kcal","p","f","c"]){ const v=num($("#g-"+k).value); if (v) S.targets[k]=Math.round(v); } save(); render(); toast("Цели сохранены"); };
-$("#tpl-list").addEventListener("click", e => { const b=e.target.closest("[data-tdel]"); if (!b) return; const t=S.tpl[+b.dataset.tdel]; if (b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="Точно?"; setTimeout(()=>{ b.dataset.sure=""; b.textContent="✕"; },2500); return; } S.tpl.splice(+b.dataset.tdel,1); save(); render(); toast("Шаблон удалён: "+t.n); });
-$("#tpl-reset").onclick = () => { const have=new Set(S.tpl.map(t=>t.id)); const miss=TPL.filter(t=>!have.has(t.id)); for (const t of miss) S.tpl.splice(TPL.indexOf(t),0,{...t}); save(); render(); toast(miss.length?"Вернул: "+miss.length:"Все стандартные шаблоны на месте"); };
 
 // ---- Тело
 function renderBody(){
