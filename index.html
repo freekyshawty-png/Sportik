@@ -85,6 +85,8 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
     <h1>Тренировка</h1>
     <p class="sub" id="t-date"></p>
     <div class="seg" id="t-day"><button data-d="A">День A</button><button data-d="B">День Б</button></div>
+    <div class="chips" id="t-feel" style="margin:-4px 0 8px"></div>
+    <div class="adv hide" id="t-weak"></div>
     <div id="t-list"></div>
     <p class="muted">Прогрессия: когда во всех подходах дошёл до верха диапазона с нужным запасом, добавь вес и вернись к низу диапазона.</p>
   </section>
@@ -306,7 +308,7 @@ function eff(slot){ if (!slot.bench) return slot; const m=BM[S.benchMode||"heavy
 function lastSession(exId, mode){
   const t = today();
   const ds = Object.keys(S.workouts).filter(d => d < t).sort().reverse();
-  for (const d of ds){ const s = S.workouts[d].sets.filter(x=>x.ex===exId && (!mode || (x.mode||"heavy")===mode)); if (s.length) return {date:d, sets:s}; }
+  for (const d of ds){ if (S.workouts[d].weak) continue; const s = S.workouts[d].sets.filter(x=>x.ex===exId && (!mode || (x.mode||"heavy")===mode)); if (s.length) return {date:d, sets:s}; }
   return null;
 }
 function hint(slot, ex, last){
@@ -321,6 +323,10 @@ function renderTrain(){
   $("#t-date").textContent = ruDate(t);
   for (const b of document.querySelectorAll("#t-day button")) b.classList.toggle("on", b.dataset.d===day);
   const w = S.workouts[t] || {sets:[]};
+  const FEEL = [["","Обычный день"],["weak","Слабый день"],["tired","Устал / не выспался"],["pain","Что‑то болит"]];
+  $("#t-feel").innerHTML = FEEL.map(([k,n])=>`<button data-feel="${k}" style="${(w.weak||"")===k?"background:var(--acc);color:#fff;border-color:var(--acc)":""}">${n}</button>`).join("");
+  $("#t-weak").classList.toggle("hide", !w.weak);
+  $("#t-weak").textContent = !w.weak ? "" : "Сегодняшняя тренировка не пойдёт в график силы и подсказки «пора добавить». В следующий раз приложение подставит веса с последнего обычного дня. Работай легче, без отказа."+(w.weak==="pain"?" Если боль острая, есть онемение или головокружение, остановись. Если повторяется, сходи к врачу.":"");
   $("#t-list").innerHTML = PROGRAM[day].map(slot0 => {
     const ex = chosen(slot0); const isB = slot0.bench && ex.id==="bench";
     const slot = isB ? eff(slot0) : slot0; const mode = isB ? (S.benchMode||"heavy") : null; const last = lastSession(ex.id, mode);
@@ -352,6 +358,11 @@ function renderTrain(){
     </div>`;
   }).join("");
 }
+$("#t-feel").addEventListener("click", e => {
+  const b = e.target.closest("[data-feel]"); if (!b) return;
+  const t = today(); S.workouts[t] ||= {day:curDay(), sets:[]}; S.workouts[t].weak = b.dataset.feel || null;
+  save(); render(); toast(b.dataset.feel ? "Отмечено: не считается в прогрессе" : "Обычный день");
+});
 $("#t-day").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const t = today(); S.workouts[t] ||= {day:b.dataset.d, sets:[]}; S.workouts[t].day = b.dataset.d; save(); render();
@@ -537,13 +548,13 @@ function renderProg(){
   sel.innerHTML = [...ids, ...Object.keys(EX).filter(id=>!used.has(id))].map(id=>`<option value="${id}">${esc(EX[id].n)}</option>`).join("");
   if (prev && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
   const ex = sel.value;
-  const pts = Object.keys(S.workouts).sort().map(d=>{ const s=S.workouts[d].sets.filter(x=>x.ex===ex); return s.length?[ts(d), Math.max(...s.map(x=>e1rm(x.kg,x.reps)))]:null; }).filter(Boolean);
+  const pts = Object.keys(S.workouts).filter(d=>!S.workouts[d].weak).sort().map(d=>{ const s=S.workouts[d].sets.filter(x=>x.ex===ex); return s.length?[ts(d), Math.max(...s.map(x=>e1rm(x.kg,x.reps)))]:null; }).filter(Boolean);
   if (!$("#m-date").value) $("#m-date").value = today();
   const hist=[]; for (const d of Object.keys(S.workouts).sort().reverse()) S.workouts[d].sets.forEach((x,i)=>{ if (x.ex===ex) hist.push({d,i,x}); });
-  $("#m-list").innerHTML = hist.length ? "<h2>История упражнения</h2>"+hist.slice(0,40).map(h=>`<div class="li"><span class="n">${esc(ruDate(h.d))}</span><span>${fmt(h.x.kg)}×${h.x.reps}</span><button class="x" data-md="${h.d}|${h.i}" aria-label="Удалить">✕</button></div>`).join("") : "";
+  $("#m-list").innerHTML = hist.length ? "<h2>История упражнения</h2>"+hist.slice(0,40).map(h=>`<div class="li"><span class="n">${esc(ruDate(h.d))}${S.workouts[h.d].weak?` <span class="muted">· слабый день</span>`:""}</span><span>${fmt(h.x.kg)}×${h.x.reps}</span><button class="x" data-md="${h.d}|${h.i}" aria-label="Удалить">✕</button></div>`).join("") : "";
   $("#p-cap").textContent = "Это не вес на снаряде, а расчёт: сколько ты поднял бы на 1 раз по твоим подходам. Например, 62,5×8 ≈ 79 кг. Растёт он, значит растёт сила, а с ней и мышцы.";
   requestAnimationFrame(()=>line($("#p-ch"), pts.map(p=>[p[0],Math.round(p[1]*10)/10]), "var(--acc)", "Расчётный максимум на 1 повтор, кг"));
-  const pr = {}; for (const d in S.workouts) for (const s of S.workouts[d].sets){ const v=e1rm(s.kg,s.reps); if (!pr[s.ex] || v>pr[s.ex].v) pr[s.ex]={v,kg:s.kg,reps:s.reps,d}; }
+  const pr = {}; for (const d in S.workouts) if (!S.workouts[d].weak) for (const s of S.workouts[d].sets){ const v=e1rm(s.kg,s.reps); if (!pr[s.ex] || v>pr[s.ex].v) pr[s.ex]={v,kg:s.kg,reps:s.reps,d}; }
   const prs = Object.keys(pr).filter(id=>EX[id]);
   $("#p-pr").innerHTML = prs.length ? prs.map(id=>`<tr><td>${esc(EX[id].n)}</td><td>${fmt(pr[id].kg)}×${pr[id].reps}</td></tr>`).join("") : `<tr><td class="muted">Рекорды появятся после первых тренировок</td><td></td></tr>`;
   const bw = S.body.filter(x=>x.type==="weight").sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[ts(x.date),x.value]);
