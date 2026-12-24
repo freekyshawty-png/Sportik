@@ -87,6 +87,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--mut);font-size:14px;pa
     <div class="seg" id="t-day"><button data-d="A">День A</button><button data-d="B">День Б</button></div>
     <div class="chips" id="t-feel" style="margin:-4px 0 8px"></div>
     <div class="adv hide" id="t-weak"></div>
+    <div class="adv hide" id="t-up" style="border:2px solid var(--acc)"></div>
     <div id="t-list"></div>
     <p class="muted">Прогрессия: когда во всех подходах дошёл до верха диапазона с нужным запасом, добавь вес и вернись к низу диапазона.</p>
   </section>
@@ -311,12 +312,16 @@ function lastSession(exId, mode){
   for (const d of ds){ if (S.workouts[d].weak) continue; const s = S.workouts[d].sets.filter(x=>x.ex===exId && (!mode || (x.mode||"heavy")===mode)); if (s.length) return {date:d, sets:s}; }
   return null;
 }
+// Прибавка заработана, если на рабочем (максимальном) весе сделано все запланированные подходы и в каждом — верх диапазона
+function earned(slot, ex, sets){
+  if (!sets || !sets.length) return null;
+  const top = Math.max(...sets.map(s=>s.kg)); const atTop = sets.filter(s=>s.kg===top);
+  if (atTop.length < slot.sets || !atTop.every(s=>s.reps >= slot.hi)) return null;
+  return {from: top, to: Math.round((top+(ex.step||2.5))*100)/100};
+}
 function hint(slot, ex, last){
-  if (!last) return "";
-  const ok = last.sets.length >= slot.sets && last.sets.every(s => s.reps >= slot.hi);
-  if (!ok) return "";
-  const top = Math.max(...last.sets.map(s=>s.kg));
-  return "▲ Пора добавить: "+fmt(top+ex.step)+" кг";
+  const e = last && earned(slot, ex, last.sets);
+  return e ? "▲ Пора добавить вес: "+fmt(e.from)+" → "+fmt(e.to)+" кг" : "";
 }
 function renderTrain(){
   const t = today(); const day = curDay();
@@ -327,6 +332,9 @@ function renderTrain(){
   $("#t-feel").innerHTML = FEEL.map(([k,n])=>`<button data-feel="${k}" style="${(w.weak||"")===k?"background:var(--acc);color:#fff;border-color:var(--acc)":""}">${n}</button>`).join("");
   $("#t-weak").classList.toggle("hide", !w.weak);
   $("#t-weak").textContent = !w.weak ? "" : "Сегодняшняя тренировка не пойдёт в график силы и подсказки «пора добавить». В следующий раз приложение подставит веса с последнего обычного дня. Работай легче, без отказа."+(w.weak==="pain"?" Если боль острая, есть онемение или головокружение, остановись. Если повторяется, сходи к врачу.":"");
+  const ups = PROGRAM[day].map(sl0=>{ const ex=chosen(sl0); const isB=sl0.bench&&ex.id==="bench"; const sl=isB?eff(sl0):sl0; const last=lastSession(ex.id, isB?(S.benchMode||"heavy"):null); const e=last&&earned(sl,ex,last.sets); return e?`${ex.n}: ${fmt(e.from)} → ${fmt(e.to)} кг`:null; }).filter(Boolean);
+  $("#t-up").classList.toggle("hide", !ups.length || !!w.weak);
+  $("#t-up").innerHTML = ups.length ? "<b>▲ Сегодня можно повысить вес</b><br>"+ups.map(esc).join("<br>") : "";
   $("#t-list").innerHTML = PROGRAM[day].map(slot0 => {
     const ex = chosen(slot0); const isB = slot0.bench && ex.id==="bench";
     const slot = isB ? eff(slot0) : slot0; const mode = isB ? (S.benchMode||"heavy") : null; const last = lastSession(ex.id, mode);
@@ -335,6 +343,8 @@ function renderTrain(){
     const ed = editSet && todays.find(x=>x.i===editSet.i) ? w.sets[editSet.i] : null;
     const kg = ed ? ed.kg : ref ? ref.kg : (mode ? BM[mode].kg : ex.kg); const reps = ed ? ed.reps : ref ? ref.reps : slot.lo;
     const h = hint(slot, ex, last);
+    const eu = !todays.length && !ed && last && earned(slot, ex, last.sets);
+    const kgV = eu ? eu.to : kg, repsV = eu ? slot.lo : reps;
     const lastTxt = last ? "Прошлый раз: "+last.sets.map(s=>fmt(s.kg)+"×"+s.reps).join(" · ") : "Прошлого раза нет. Старт: "+fmt(mode ? BM[mode].kg : ex.kg)+" кг";
     const n = todays.length, full = n >= slot.sets;
     return `<div class="card" data-slot="${slot.slot}">
@@ -345,10 +355,11 @@ function renderTrain(){
       ${newFor===slot.slot?`<div class="row"><input data-newname placeholder="Название упражнения"><button class="btn sm" data-newadd="${slot.slot}">Добавить</button><button class="btn ghost sm" data-newx>✕</button></div>`:""}
       <div class="last">${esc(lastTxt)}</div>
       ${h?`<div class="tip">${esc(h)}</div>`:""}
+      ${(()=>{ const et = !w.weak && earned(slot, ex, todays); return et?`<div class="tip" style="color:var(--ok)">✓ Цель выполнена! В следующий раз ставь ${esc(fmt(et.to))} кг</div>`:""; })()}
       ${n?`<div class="done">${todays.map((s,k)=>`<span data-edit="${s.i}" class="${ed&&editSet.i===s.i?"ed":""}">✓ ${k+1}) ${fmt(s.kg)}×${s.reps}${s.rir!=null?" · "+s.rir:""}<b data-del="${s.i}">✕</b></span>`).join("")}</div>`:""}
       <div class="row">
-        <div class="fld">кг<div class="stp"><button data-st="kg" data-d="-${ex.step||2.5}">−</button><input data-k="kg" inputmode="decimal" value="${esc(fmt(kg))}"><button data-st="kg" data-d="${ex.step||2.5}">+</button></div></div>
-        <div class="fld">повторы<div class="stp"><button data-st="reps" data-d="-1">−</button><input data-k="reps" inputmode="numeric" value="${esc(reps)}"><button data-st="reps" data-d="1">+</button></div></div>
+        <div class="fld">кг<div class="stp"><button data-st="kg" data-d="-${ex.step||2.5}">−</button><input data-k="kg" inputmode="decimal" value="${esc(fmt(kgV))}"><button data-st="kg" data-d="${ex.step||2.5}">+</button></div></div>
+        <div class="fld">повторы<div class="stp"><button data-st="reps" data-d="-1">−</button><input data-k="reps" inputmode="numeric" value="${esc(repsV)}"><button data-st="reps" data-d="1">+</button></div></div>
       </div>
       <div class="row">
         <label style="flex:0 0 72px">RIR<input data-k="rir" inputmode="numeric" placeholder="–" value="${ed&&ed.rir!=null?ed.rir:""}"></label>
@@ -406,6 +417,10 @@ $("#t-list").addEventListener("click", e => {
     save(); render();
     const slot = [...PROGRAM.A,...PROGRAM.B].find(s=>s.slot===card.dataset.slot);
     startTimer(slot.rest);
+    const exo = EX[add.dataset.add]; const isB = slot.bench && exo.id==="bench"; const slE = isB?eff(slot):slot;
+    const tw = S.workouts[t]; const mine = tw.sets.filter(x=>x.ex===exo.id && (!isB || (x.mode||"heavy")===(S.benchMode||"heavy")));
+    const et = !tw.weak && earned(slE, exo, mine);
+    if (et && mine.filter(x=>x.kg===et.from).length===slE.sets) toast("🔥 Прибавка заработана! В следующий раз "+fmt(et.to)+" кг");
   }
 });
 
